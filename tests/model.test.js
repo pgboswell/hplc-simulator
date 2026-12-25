@@ -59,6 +59,20 @@ test('noise repeats; overlay endpoints use held composition and position',()=>{
   assert.equal(M.signal(r,50,123),M.signal(r,50,123));near(M.auxiliary(r,r.end,'composition'),95,1e-7);
   near(M.auxiliary(r,r.end,'position'),s.length);assert.ok(M.auxiliary(r,100,'pressure')>0);
 });
+test('gradient overlays interpolate without scanning the full trajectory per point',()=>{
+  const s=M.defaults();s.mode='gradient';
+  const r=M.simulate(s),p=r.peaks[0],path=p.trajectory;
+  let reads=0;
+  p.trajectory=new Proxy(path,{get(target,key){reads++;return target[key];}});
+  for(const [type,column,scale] of [['retention',1,1],['position',2,s.length]]){
+    const reference=path.map(row=>[row[0],row[column]*scale]);
+    for(const t of [0,r.end/3,r.end]){
+      reads=0;
+      assert.equal(M.auxiliary(r,t,type),M.interpolate(reference,t));
+      assert.ok(reads<path.length);
+    }
+  }
+});
 test('small concentrations preserve linear signal and survive save/load',()=>{
   const s=M.defaults();s.noise=0;s.offset=0;s.sample=[{id:2,concentration:1}];
   const base=M.simulate(s).peaks[0];
