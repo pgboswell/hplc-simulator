@@ -30,12 +30,13 @@ function validate(s) {
   s.gradient.forEach((p,i)=>{if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||p[0]<0||p[0]>240||p[1]<0||p[1]>100||(i===0&&p[0]!==0)||(i>0&&p[0]<=s.gradient[i-1][0])) throw Error('Gradient times must start at zero and increase. Solvent B must stay between 0 and 100%.');});
   return s;
 }
-function interpolate(points,t) {
-  if(t<=points[0][0]) return points[0][1];
-  if(t>=points.at(-1)[0]) return points.at(-1)[1];
+function interpolate(points,t,column=1,scale=1) {
+  if(t<=points[0][0]) return points[0][column]*scale;
+  if(t>=points.at(-1)[0]) return points.at(-1)[column]*scale;
   let lo=0,hi=points.length-1;
   while(hi-lo>1){const mid=(lo+hi)>>1;if(points[mid][0]<t)lo=mid;else hi=mid;}
-  return points[lo][1]+(points[hi][1]-points[lo][1])*(t-points[lo][0])/(points[hi][0]-points[lo][0]);
+  const left=points[lo][column]*scale,right=points[hi][column]*scale;
+  return left+(right-left)*(t-points[lo][0])/(points[hi][0]-points[lo][0]);
 }
 function viscosity(phi,T,solvent) {
   return solvent===0?Math.exp(phi*(-3.476+726/T)+(1-phi)*(-5.414+1566/T)+phi*(1-phi)*(-1.762+929/T))
@@ -162,7 +163,7 @@ function auxiliary(result,t,type,index=0) {
   if(type==='viscosity')return eta;
   if(type==='pressure')return result.totalPressure*eta/result.viscosity;
   const p=result.peaks[index];if(!p)return 0;
-  if(p.trajectory) return interpolate(p.trajectory.map(v=>[v[0],v[type==='retention'?1:2]*(type==='position'?s.length:1)]),t);
+  if(p.trajectory) return interpolate(p.trajectory,t,type==='retention'?1:2,type==='position'?s.length:1);
   if(type==='retention')return p.k;
   return Math.min(1,t/(result.t0*(1+p.k)))*s.length;
 }
