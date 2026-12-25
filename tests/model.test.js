@@ -151,3 +151,12 @@ test('fractional sampling rates and legacy method migration',()=>{
   near(migrated.samplingRate,2999/60);assert(!('points' in migrated));
   assert.deepEqual(M.decode(JSON.stringify({format:'hplc-simulator-web',version:2,method:s})),s);
 });
+test('a zero-volume mixer adds no delay to a gradient ramp',()=>{
+  const s=M.defaults();Object.assign(s,{mode:'gradient',autoTime:false,mixing:0,nonmixing:0});
+  for(const duration of [5,10,60]){
+    s.duration=duration;
+    near(M.auxiliary(M.simulate(s),150,'composition'),50);
+  }
+  s.nonmixing=200; // 200 µL at 2 mL/min delays the ramp by 6 s.
+  near(M.auxiliary(M.simulate(s),156,'composition'),50);
+});
