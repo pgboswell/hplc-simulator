@@ -52,8 +52,8 @@ function gradientProfile(s,end=s.duration*60) {
   const dt=s.duration*60/999,delay=s.nonmixing/1000/s.flow*60,stepVolume=s.flow/60*1000*dt;
   let mixer=s.gradient[0][1];const points=[];
   for(let i=0;i<=Math.ceil(end/dt);i++) {
-    const t=i*dt;points.push([t,mixer]);
-    const incoming=interpolate(s.gradient,(t-delay)/60);
+    const t=i*dt,incoming=interpolate(s.gradient,(t-delay)/60);
+    points.push([t,s.mixing===0?incoming:mixer]);
     mixer=stepVolume<s.mixing?mixer+(incoming-mixer)*stepVolume/s.mixing:incoming;
   }
   return points;
